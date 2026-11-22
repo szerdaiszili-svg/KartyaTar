@@ -18,8 +18,8 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
 
-        builder.Services.AddSingleton<DatabaseService>();
-        builder.Services.AddSingleton<PhotoService>();
+        builder.Services.AddSingleton<IDatabaseService, DatabaseService>();
+        builder.Services.AddSingleton<IPhotoService, PhotoService>();
 
         builder.Services.AddTransient<CardListViewModel>();
         builder.Services.AddTransient<CardEditViewModel>();

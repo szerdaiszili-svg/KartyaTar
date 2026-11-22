@@ -2,22 +2,20 @@ using KartyaTar2.ViewModels;
 
 namespace KartyaTar2.Views;
 
-// Az oldal "mögötti" kód: csak annyit tesz, hogy a ViewModelt rákapcsolja az oldalra,
-// és minden megjelenéskor frissíti a listát.
 public partial class CardListPage : ContentPage
 {
-    private readonly CardListViewModel _vm;
+    private readonly CardListViewModel _viewModel;
 
-    public CardListPage(CardListViewModel vm)
+    public CardListPage(CardListViewModel viewModel)
     {
         InitializeComponent();
-        BindingContext = _vm = vm;
+        _viewModel = viewModel;
+        BindingContext = _viewModel;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        try { await _vm.LoadCommand.ExecuteAsync(null); }
-        catch (Exception ex) { await DisplayAlert("Hiba", ex.Message, "OK"); }
+        await _viewModel.LoadCardsCommand.ExecuteAsync(null);
     }
 }

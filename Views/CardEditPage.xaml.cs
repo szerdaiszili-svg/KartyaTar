@@ -4,18 +4,18 @@ namespace KartyaTar2.Views;
 
 public partial class CardEditPage : ContentPage
 {
-    private readonly CardEditViewModel _vm;
+    private readonly CardEditViewModel _viewModel;
 
-    public CardEditPage(CardEditViewModel vm)
+    public CardEditPage(CardEditViewModel viewModel)
     {
         InitializeComponent();
-        BindingContext = _vm = vm;
+        _viewModel = viewModel;
+        BindingContext = _viewModel;
     }
 
-    protected override async void OnAppearing()
+    protected override async void OnNavigatedTo(NavigatedToEventArgs args)
     {
-        base.OnAppearing();
-        try { await _vm.LoadCommand.ExecuteAsync(null); }
-        catch (Exception ex) { await DisplayAlert("Hiba", ex.Message, "OK"); }
+        base.OnNavigatedTo(args);
+        await _viewModel.LoadCommand.ExecuteAsync(null);
     }
 }

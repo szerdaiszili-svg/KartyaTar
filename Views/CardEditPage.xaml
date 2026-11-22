@@ -8,17 +8,16 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="10">
-
-            <!-- A fotó (csak akkor látszik, ha van) -->
-            <Image Source="{Binding PhotoPath}" IsVisible="{Binding HasPhoto}"
-                   HeightRequest="200" Aspect="AspectFit" />
+            <Image Source="{Binding PhotoPath}"
+                   IsVisible="{Binding HasPhoto}"
+                   HeightRequest="200"
+                   Aspect="AspectFit" />
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                 <Button Grid.Column="0" Text="Fotó készítése" Command="{Binding TakePhotoCommand}" />
-                <Button Grid.Column="1" Text="Kép a galériából" Command="{Binding PickPhotoCommand}" />
+                <Button Grid.Column="1" Text="Galéria" Command="{Binding PickPhotoCommand}" />
             </Grid>
 
-            <!-- A beviteli mezők: amit beírsz, a ViewModelbe kerül -->
             <Label Text="Név *" />
             <Entry Text="{Binding Name}" Placeholder="pl. Kimi Antonelli" />
 

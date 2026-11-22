@@ -1,41 +1,44 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using KartyaTar2.Models;
 using KartyaTar2.Services;
 
 namespace KartyaTar2.ViewModels;
 
-// A statisztika oldal "pincére". Ez az oldal nem csak számokat mutat: a felhasználó szűrhet
-// (melyik sorozat, legalább hány forintot érő kártyák), és a találatok listájából
-// bármelyik kártyát megnyithatja szerkesztésre.
 public partial class StatsViewModel : ObservableObject
 {
-    private const string AllSeries = "Összes sorozat";
+    private const string Series = "Összes sorozat";
+    private readonly IDatabaseService _db;
+    private List<Card> _Cards = new List<Card>();
 
-    private readonly DatabaseService _db;
-    private List<Card> _all = new();     // az összes kártya (a szűrés ebből dolgozik)
-
-    public StatsViewModel(DatabaseService db)
+    public StatsViewModel(IDatabaseService databaseService)
     {
-        _db = db;
+        _db = databaseService;
     }
 
-    // A listák, amiket a képernyő mutat
-    public ObservableCollection<string> SeriesOptions { get; } = new();
-    public ObservableCollection<Card> Cards { get; } = new();    // a szűrés után megmaradt kártyák
+    public ObservableCollection<string> SeriesOptions { get; } = new ObservableCollection<string>();
+    public ObservableCollection<Card> FilteredCards { get; } = new ObservableCollection<Card>();
 
-    // A két szűrő: amit a felhasználó kiválaszt vagy beír, ide kerül
-    [ObservableProperty] private string? selectedSeries = AllSeries;
-    [ObservableProperty] private string minPriceText = "";
+    [ObservableProperty]
+    private string? selectedSeries = Series;
 
-    // Az eredmények
-    [ObservableProperty] private string countText = "0 db";
-    [ObservableProperty] private string totalText = "0 Ft";
-    [ObservableProperty] private string topText = "-";
-    [ObservableProperty] private string hintText = "";
+    [ObservableProperty]
+    private string minPriceText = string.Empty;
 
-    // Amint a felhasználó átállít egy szűrőt, azonnal újraszámolunk
+    [ObservableProperty]
+    private string countText = "0 db";
+
+    [ObservableProperty]
+    private string totalText = "0 Ft";
+
+    [ObservableProperty]
+    private string topText = "-";
+
+    [ObservableProperty]
+    private string errorText = string.Empty;
+
     partial void OnSelectedSeriesChanged(string? value) => ApplyFilter();
     partial void OnMinPriceTextChanged(string value) => ApplyFilter();
 
@@ -44,61 +47,71 @@ public partial class StatsViewModel : ObservableObject
     {
         try
         {
-            _all = await _db.GetCardsAsync();
+            _Cards = await _db.GetCardsAsync();
 
-            // A sorozat-választó listája: "Összes" + az összes különböző sorozat
-            var current = SelectedSeries ?? AllSeries;
+            string current = SelectedSeries ?? Series;
             SeriesOptions.Clear();
-            SeriesOptions.Add(AllSeries);
-            foreach (var s in _all.Select(c => c.Series).Where(s => !string.IsNullOrWhiteSpace(s))
-                                  .Distinct().OrderBy(s => s))
-                SeriesOptions.Add(s);
+            SeriesOptions.Add(Series);
 
-            SelectedSeries = SeriesOptions.Contains(current) ? current : AllSeries;
+            var seriesList = _Cards
+                .Select(c => c.Series)
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Distinct()
+                .OrderBy(s => s);
+
+            foreach (var s in seriesList)
+            {
+                SeriesOptions.Add(s);
+            }
+
+            SelectedSeries = SeriesOptions.Contains(current) ? current : Series;
             ApplyFilter();
         }
         catch (Exception ex)
         {
-            await Shell.Current.DisplayAlert("Hiba", ex.Message, "OK");
+            WeakReferenceMessenger.Default.Send($"Hiba: {ex.Message}");
         }
     }
 
-    // A szűrés: a teljes listából csak azok maradnak, amelyek mindkét feltételnek megfelelnek
     private void ApplyFilter()
     {
-        IEnumerable<Card> result = _all;
+        IEnumerable<Card> query = _Cards;
 
-        if (!string.IsNullOrEmpty(SelectedSeries) && SelectedSeries != AllSeries)
-            result = result.Where(c => c.Series == SelectedSeries);
+        if (!string.IsNullOrEmpty(SelectedSeries) && SelectedSeries != Series)
+            query = query.Where(c => c.Series == SelectedSeries);
 
-        // Minimum ár: ha üres, nem szűrünk; ha nem szám, figyelmeztetünk
-        HintText = "";
-        var text = MinPriceText?.Replace(" ", "") ?? "";
-        if (text.Length > 0)
+        ErrorText = string.Empty;
+        string cleanPrice = MinPriceText?.Replace(" ", "") ?? string.Empty;
+
+        if (cleanPrice.Length > 0)
         {
-            if (int.TryParse(text, out var min) && min >= 0)
-                result = result.Where(c => c.PriceFt >= min);
+            if (int.TryParse(cleanPrice, out int minPrice) && minPrice >= 0)
+                query = query.Where(c => c.PriceFt >= minPrice);
             else
-                HintText = "Az ár egy egész szám legyen (forintban).";
+                ErrorText = "Érvényes egész számot adj meg!";
         }
 
-        var list = result.OrderByDescending(c => c.PriceFt).ToList();
+        var list = query.OrderByDescending(c => c.PriceFt).ToList();
 
-        Cards.Clear();
-        foreach (var c in list) Cards.Add(c);
+        FilteredCards.Clear();
+        foreach (var item in list)
+        {
+            FilteredCards.Add(item);
+        }
 
         CountText = $"{list.Count} db";
         TotalText = $"{list.Sum(c => (long)c.PriceFt):N0} Ft";
+
         var top = list.FirstOrDefault();
-        TopText = top != null && top.PriceFt > 0 ? $"{top.Name} ({top.PriceFt:N0} Ft)" : "-";
+        TopText = (top != null && top.PriceFt > 0) ? $"{top.Name} ({top.PriceFt:N0} Ft)" : "-";
     }
 
-    // A találati listában egy kártyára koppintva megnyílik a szerkesztője
     [RelayCommand]
-    private async Task EditAsync(Card? card)
+    private async Task EditCardAsync(Card? card)
     {
-        if (card == null) return;
-        try { await Shell.Current.GoToAsync($"{Routes.CardEdit}?Id={card.Id}"); }
-        catch (Exception ex) { await Shell.Current.DisplayAlert("Hiba", ex.Message, "OK"); }
+        if (card == null)
+            return;
+
+        await Shell.Current.GoToAsync($"editcard?id={card.Id}");
     }
 }
