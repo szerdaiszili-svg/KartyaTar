@@ -8,24 +8,24 @@ namespace KartyaTar2.ViewModels;
 
 public partial class CardListViewModel : ObservableObject
 {
-    private readonly DatabaseService _db;
+    private readonly IDatabaseService _db;
 
     public ObservableCollection<Card> Cards { get; } = new();
 
-    public CardListViewModel(DatabaseService db)
+    public CardListViewModel(IDatabaseService db)
     {
         _db = db;
     }
 
     [RelayCommand]
-    private async Task LoadAsync()
+    private async Task LoadCardsAsync()
     {
         try
         {
-            var list = await _db.GetCardsAsync();
+            var items = await _db.GetCardsAsync();
             Cards.Clear();
-            foreach (var card in list)
-                Cards.Add(card);
+            foreach (var item in items)
+                Cards.Add(item);
         }
         catch (Exception ex)
         {
@@ -34,17 +34,17 @@ public partial class CardListViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task AddAsync()
+    private async Task AddCardAsync()
     {
-        try { await Shell.Current.GoToAsync(Routes.CardEdit); }
-        catch (Exception ex) { await Shell.Current.DisplayAlert("Hiba", ex.Message, "OK"); }
+        await Shell.Current.GoToAsync("editcard");
     }
 
     [RelayCommand]
-    private async Task EditAsync(Card? card)
+    private async Task EditCardAsync(Card? card)
     {
-        if (card == null) return;
-        try { await Shell.Current.GoToAsync($"{Routes.CardEdit}?Id={card.Id}"); }
-        catch (Exception ex) { await Shell.Current.DisplayAlert("Hiba", ex.Message, "OK"); }
+        if (card == null)
+            return;
+
+        await Shell.Current.GoToAsync($"editcard?id={card.Id}");
     }
 }

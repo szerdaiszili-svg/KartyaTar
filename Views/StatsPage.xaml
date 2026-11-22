@@ -8,30 +8,29 @@
              Title="Statisztika">
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="16" RowSpacing="12">
-
         <VerticalStackLayout Grid.Row="0" Spacing="8">
             <Label Text="Szűrők" FontAttributes="Bold" FontSize="18" />
             <Picker Title="Sorozat" ItemsSource="{Binding SeriesOptions}" SelectedItem="{Binding SelectedSeries}" />
-            <Entry Placeholder="Legalább ennyi forintot érő kártyák (pl. 5000)"
-                   Keyboard="Numeric" Text="{Binding MinPriceText}" />
-            <Label Text="{Binding HintText}" TextColor="Red" FontSize="12" />
+            <Entry Placeholder="Minimum ár (Ft)" Keyboard="Numeric" Text="{Binding MinPriceText}" />
+            <Label Text="{Binding ErrorText}" TextColor="Red" FontSize="12" />
         </VerticalStackLayout>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="12">
-            <Label Grid.Row="0" Text="Találat" />
+            <Label Grid.Row="0" Text="Találat:" />
             <Label Grid.Row="0" Grid.Column="1" Text="{Binding CountText}" FontAttributes="Bold" />
 
-            <Label Grid.Row="1" Text="Együtt ér" />
+            <Label Grid.Row="1" Text="Összérték:" />
             <Label Grid.Row="1" Grid.Column="1" Text="{Binding TotalText}" FontAttributes="Bold" />
 
-            <Label Grid.Row="2" Text="Legdrágább" />
+            <Label Grid.Row="2" Text="Legdrágább:" />
             <Label Grid.Row="2" Grid.Column="1" Text="{Binding TopText}" FontAttributes="Bold" />
         </Grid>
 
-        <CollectionView Grid.Row="2" ItemsSource="{Binding Cards}" SelectionMode="None">
+        <CollectionView Grid.Row="2" ItemsSource="{Binding FilteredCards}" SelectionMode="None">
             <CollectionView.EmptyView>
                 <Label Text="Nincs a szűrőknek megfelelő kártya."
-                       HorizontalOptions="Center" VerticalOptions="Center" />
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center" />
             </CollectionView.EmptyView>
 
             <CollectionView.ItemTemplate>
@@ -40,7 +39,7 @@
                             StrokeShape="RoundRectangle 10">
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer
-                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:StatsViewModel}}, Path=EditCommand}"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:StatsViewModel}}, Path=EditCardCommand}"
                                 CommandParameter="{Binding .}" />
                         </Border.GestureRecognizers>
 
@@ -49,8 +48,10 @@
                                 <Label Text="{Binding Name}" FontAttributes="Bold" />
                                 <Label Text="{Binding Series}" FontSize="12" />
                             </VerticalStackLayout>
-                            <Label Grid.Column="1" Text="{Binding PriceText}"
-                                   VerticalOptions="Center" FontAttributes="Bold" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding PriceFt, StringFormat='{0:N0} Ft'}"
+                                   VerticalOptions="Center"
+                                   FontAttributes="Bold" />
                         </Grid>
                     </Border>
                 </DataTemplate>

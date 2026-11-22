@@ -7,6 +7,6 @@ public partial class AppShell : Shell
     public AppShell()
     {
         InitializeComponent();
-        Routing.RegisterRoute(Routes.CardEdit, typeof(CardEditPage));
+        Routing.RegisterRoute("editcard", typeof(CardEditPage));
     }
 }
